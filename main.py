@@ -63,5 +63,4 @@ async def analyze_resume(
         llm_provider=llm_provider,
         enable_llm=enable_llm,
     )
-
     return result

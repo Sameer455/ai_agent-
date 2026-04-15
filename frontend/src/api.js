@@ -1,3 +1,5 @@
+import { getToken } from "./auth";
+
 const API_BASE = "http://localhost:8000";
 
 /**
@@ -17,7 +19,7 @@ export async function analyzeResume({
   resumeFile,
   jdText,
   requiredExperience = 2.0,
-  llmProvider = "groq",
+  llmProvider = "ollama",
   enableLlm = true,
   groqApiKey = "",
   openaiApiKey = "",
@@ -33,6 +35,9 @@ export async function analyzeResume({
 
   const response = await fetch(`${API_BASE}/api/analyze`, {
     method: "POST",
+    headers: {
+      "Authorization": `Bearer ${getToken()}`   // JWT token required by backend
+    },
     body: formData,
   });
 
@@ -43,3 +48,12 @@ export async function analyzeResume({
 
   return response.json();
 }
+
+export async function getHistory() {
+  const response = await fetch(`${API_BASE}/api/history`, {
+    headers: { "Authorization": `Bearer ${getToken()}` },
+  });
+  if (!response.ok) throw new Error("Failed to fetch history");
+  return response.json();
+}
+

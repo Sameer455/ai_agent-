@@ -86,25 +86,43 @@ def _chunked_score(model, jd_emb, sections: dict) -> float:
     return round(score, 1)
 
 
+from rapidfuzz import fuzz
+
+def is_match(skill1: str, skill2: str) -> bool:
+    return fuzz.token_sort_ratio(skill1, skill2) > 85
+
 def compute_skill_gap(resume_skills: list, jd_skills: list) -> dict:
     """
-    Compares extracted skills from the resume and JD.
-
-    Returns:
-    {
-        "matched_skills": [...],
-        "missing_skills": [...],
-        "extra_skills": [...],
-        "skill_coverage_pct": 75.0
-    }
+    Compares extracted skills from the resume and JD using fuzzy matching.
     """
-    resume_set = set(s.lower() for s in resume_skills)
-    jd_set = set(s.lower() for s in jd_skills)
+    jd_skills = [s.lower().strip() for s in jd_skills]
+    resume_skills = [s.lower().strip() for s in resume_skills]
 
-    matched = sorted(resume_set & jd_set)
-    missing = sorted(jd_set - resume_set)
-    extra = sorted(resume_set - jd_set)
+    matched = []
+    missing = []
+    matched_resume_idx = set()
 
+    for jd_skill in jd_skills:
+        found = False
+        for idx, res_skill in enumerate(resume_skills):
+            if is_match(jd_skill, res_skill):
+                if jd_skill not in matched:
+                    matched.append(jd_skill)
+                matched_resume_idx.add(idx)
+                found = True
+                break
+
+        if not found:
+            if jd_skill not in missing:
+                missing.append(jd_skill)
+
+    extra = [res for idx, res in enumerate(resume_skills) if idx not in matched_resume_idx]
+
+    matched = sorted(list(set(matched)))
+    missing = sorted(list(set(missing)))
+    extra = sorted(list(set(extra)))
+
+    jd_set = set(jd_skills)
     coverage = round((len(matched) / len(jd_set) * 100), 1) if jd_set else 0.0
 
     return {

@@ -15,18 +15,25 @@ from langchain_core.output_parsers import StrOutputParser
 load_dotenv()
 
 
-def _get_llm(provider: str = "groq"):
+def _get_llm(provider: str = "ollama"):
     """
     Returns the correct LLM instance based on provider.
 
     Providers:
-      - 'groq'   : Free Groq Cloud API (default). Get key at console.groq.com.
+      - 'ollama' : Local Ollama server (default). Must be running on localhost:11434.
+      - 'groq'   : Free Groq Cloud API. Get key at console.groq.com.
       - 'openai' : OpenAI API (paid). Requires OPENAI_API_KEY.
-      - 'ollama' : Local Ollama server. Must be running on localhost:11434.
     """
-    if provider == "groq":
-        from langchain_groq import ChatGroq
+    if provider == "ollama":
+        from langchain_community.llms import Ollama
+        return Ollama(
+            model=os.getenv("OLLAMA_MODEL", "llama3.1"),
+            temperature=0.1,
+            base_url=os.getenv("OLLAMA_HOST", "http://localhost:11434"),
+        )
 
+    elif provider == "groq":
+        from langchain_groq import ChatGroq
         api_key = os.getenv("GROQ_API_KEY")
         if not api_key:
             raise ValueError(
@@ -36,39 +43,22 @@ def _get_llm(provider: str = "groq"):
         return ChatGroq(
             model="llama-3.1-8b-instant",
             api_key=api_key,
-            temperature=0.3,
+            temperature=0.1,
         )
 
     elif provider == "openai":
         from langchain_openai import ChatOpenAI
         import httpx
-
-        api_key = os.getenv("OPENAI_API_KEY")
-        if not api_key:
-            raise ValueError(
-                "OPENAI_API_KEY not found in environment variables. "
-                "Please add it to your .env file."
-            )
         return ChatOpenAI(
             model="gpt-4o-mini",
-            api_key=api_key,
-            temperature=0.3,
+            api_key=os.getenv("OPENAI_API_KEY"),
+            temperature=0.1,
             http_client=httpx.Client(),
             http_async_client=httpx.AsyncClient(),
         )
 
-    elif provider == "ollama":
-        from langchain_community.llms import Ollama
-
-        ollama_host = os.getenv("OLLAMA_HOST", "http://localhost:11434")
-        return Ollama(
-            model="llama3",
-            temperature=0.3,
-            base_url=ollama_host,
-        )
-
     else:
-        raise ValueError(f"Unsupported LLM provider: '{provider}'. Choose 'groq', 'openai', or 'ollama'.")
+        raise ValueError(f"Unsupported provider: {provider}")
 
 
 # ──────────────────────────────────────────────
@@ -154,7 +144,7 @@ def run_ats_analysis(
     required_experience: float,
     education: list,
     jd_text: str,
-    provider: str = "groq",
+    provider: str = "ollama",
 ) -> str:
     """
     Runs the full LangChain ATS analysis and returns the LLM response as a string.

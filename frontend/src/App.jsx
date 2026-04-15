@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { analyzeResume } from "./api";
+import { isLoggedIn, logout, getFullName } from "./auth";
+import LoginPage from "./components/LoginPage";
 import Header from "./components/Header";
 import ConfigPanel from "./components/ConfigPanel";
 import UploadArea from "./components/UploadArea";
@@ -11,8 +13,15 @@ import LLMAnalysis from "./components/LLMAnalysis";
 import RawJson from "./components/RawJson";
 
 export default function App() {
+  const [loggedIn, setLoggedIn] = useState(isLoggedIn());
+
+  // Show login page if not authenticated
+  if (!loggedIn) {
+    return <LoginPage onLogin={() => setLoggedIn(true)} />;
+  }
+
   // ── Config state ──────────────────────────────────────
-  const [llmProvider, setLlmProvider] = useState("groq");
+  const [llmProvider, setLlmProvider] = useState("ollama");
   const [groqApiKey, setGroqApiKey] = useState("");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [enableLlm, setEnableLlm] = useState(true);
@@ -70,6 +79,17 @@ export default function App() {
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Logout bar */}
+        <div className="flex justify-end items-center mb-2 gap-3">
+          <span className="text-slate-500 text-sm">👤 {getFullName() || "User"}</span>
+          <button
+            id="logout-btn"
+            onClick={() => { logout(); setLoggedIn(false); }}
+            className="text-xs text-slate-400 hover:text-red-400 border border-slate-700 hover:border-red-500/50 rounded-lg px-3 py-1.5 transition-all"
+          >
+            Logout
+          </button>
+        </div>
         <Header />
 
         <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
